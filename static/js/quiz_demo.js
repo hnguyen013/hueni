@@ -12,7 +12,14 @@
     var progressBar = card.querySelector('.quiz-progress-bar');
     var doneEl = card.querySelector('.quiz-done');
     var scoreEl = card.querySelector('.quiz-score');
+    var tallyEl = card.querySelector('.quiz-tally');
     var score = 0;
+    var answered = 0;
+
+    function updateTally() {
+      tallyEl.textContent = 'Đúng: ' + score + ' câu · Sai: ' + (answered - score)
+        + ' câu · Đã trả lời: ' + answered + '/' + questions.length;
+    }
     if (!questions.length) return;
 
     function showQuestion(index) {
@@ -55,7 +62,9 @@
         var correct = choices.every(function (c) {
           return (c.getAttribute('aria-pressed') === 'true') === (c.dataset.correct === 'true');
         });
+        answered += 1;
         if (correct) score += 1;
+        updateTally();
         choices.forEach(function (c) {
           c.disabled = true;
           c.classList.remove.apply(c.classList, SELECTED);
@@ -78,8 +87,8 @@
         if (index < questions.length - 1) showQuestion(index + 1);
         else {
           questions.forEach(function (q) { q.classList.add('hidden'); });
-          scoreEl.textContent = 'Bạn trả lời đúng ' + score + '/' + questions.length
-            + ' câu — Điểm: ' + (score / questions.length * 10).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + '/10';
+          scoreEl.textContent = 'Đúng: ' + score + ' câu · Sai: ' + (questions.length - score)
+            + ' câu · Tổng: ' + questions.length + ' câu — Điểm: ' + (score / questions.length * 10).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + '/10';
           doneEl.classList.remove('hidden');
           progressLabel.textContent = 'Hoàn thành';
         }
@@ -88,6 +97,8 @@
 
     card.querySelector('.quiz-restart').addEventListener('click', function () {
       score = 0;
+      answered = 0;
+      updateTally();
       scoreEl.textContent = '';
       questions.forEach(function (question) {
         question.dataset.answered = 'false';
@@ -106,6 +117,7 @@
       });
       showQuestion(0);
     });
+    updateTally();
     showQuestion(0);
   }
 
