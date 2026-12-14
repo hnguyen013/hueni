@@ -1,125 +1,115 @@
-/**
- * Quiz demo (Task 3.5) — flashcard tương tác, thuần client-side.
- * Không gửi request server, không lưu kết quả.
- *
- * Cấu trúc DOM mong đợi (xem templates/showcase/_quiz.html):
- *   .quiz-card
- *     .quiz-progress          (span hiển thị "Câu x/y")
- *     .quiz-progress-bar      (thanh tiến trình)
- *     .quiz-questions
- *       .quiz-question[data-index]
- *         .quiz-choice[data-correct="true|false"]
- *         .quiz-explanation
- *         .quiz-next
- *     .quiz-done
- *       .quiz-restart
- */
+/** Quiz: select answers, confirm, then show feedback and a final score. */
 (function () {
   'use strict';
 
-  var CORRECT_CLASSES = ['bg-secondary-container', 'text-on-secondary-container', 'border-secondary'];
-  var WRONG_CLASSES = ['bg-error-container', 'text-on-error-container', 'border-error'];
+  var SELECTED = ['ring-2', 'ring-primary', 'border-primary'];
+  var CORRECT = ['bg-secondary-container', 'text-on-secondary-container', 'border-secondary'];
+  var WRONG = ['bg-error-container', 'text-on-error-container', 'border-error'];
 
   function initQuizCard(card) {
-    var questions = Array.prototype.slice.call(card.querySelectorAll('.quiz-question'));
+    var questions = Array.from(card.querySelectorAll('.quiz-question'));
     var progressLabel = card.querySelector('.quiz-progress');
     var progressBar = card.querySelector('.quiz-progress-bar');
     var doneEl = card.querySelector('.quiz-done');
-    var restartBtn = card.querySelector('.quiz-restart');
-    var total = questions.length;
-
-    if (!total) return;
-
-    function updateProgress(index) {
-      if (progressLabel) {
-        progressLabel.textContent = 'Câu ' + (index + 1) + '/' + total;
-      }
-      if (progressBar) {
-        progressBar.style.width = Math.round(((index + 1) / total) * 100) + '%';
-      }
-    }
+    var scoreEl = card.querySelector('.quiz-score');
+    var score = 0;
+    if (!questions.length) return;
 
     function showQuestion(index) {
-      questions.forEach(function (q, i) {
-        q.classList.toggle('hidden', i !== index);
-      });
-      if (doneEl) doneEl.classList.add('hidden');
-      updateProgress(index);
+      questions.forEach(function (q, i) { q.classList.toggle('hidden', i !== index); });
+      doneEl.classList.add('hidden');
+      progressLabel.textContent = 'Câu ' + (index + 1) + '/' + questions.length;
+      progressBar.style.width = ((index + 1) / questions.length * 100) + '%';
     }
 
-    function resetQuestion(questionEl) {
-      var choices = questionEl.querySelectorAll('.quiz-choice');
-      choices.forEach(function (choice) {
-        choice.disabled = false;
-        choice.classList.remove.apply(choice.classList, CORRECT_CLASSES);
-        choice.classList.remove.apply(choice.classList, WRONG_CLASSES);
-        choice.classList.add('border-outline-variant');
-      });
-      var explanation = questionEl.querySelector('.quiz-explanation');
-      if (explanation) explanation.classList.add('hidden');
-      var nextBtn = questionEl.querySelector('.quiz-next');
-      if (nextBtn) nextBtn.classList.add('hidden');
-      questionEl.dataset.answered = 'false';
-    }
-
-    questions.forEach(function (questionEl) {
-      var choices = questionEl.querySelectorAll('.quiz-choice');
-      var explanation = questionEl.querySelector('.quiz-explanation');
-      var nextBtn = questionEl.querySelector('.quiz-next');
+    questions.forEach(function (question, index) {
+      var choices = Array.from(question.querySelectorAll('.quiz-choice'));
+      var multiple = choices.filter(function (c) { return c.dataset.correct === 'true'; }).length > 1;
+      var submit = question.querySelector('.quiz-submit');
+      var next = question.querySelector('.quiz-next');
+      var feedback = question.querySelector('.quiz-feedback');
+      var explanation = question.querySelector('.quiz-explanation');
+      question.querySelector('.quiz-instruction').textContent = multiple
+        ? 'Chọn tất cả đáp án đúng, rồi bấm Kiểm tra đáp án.'
+        : 'Chọn một đáp án, rồi bấm Kiểm tra đáp án.';
 
       choices.forEach(function (choice) {
         choice.addEventListener('click', function () {
-          if (questionEl.dataset.answered === 'true') return;
-          questionEl.dataset.answered = 'true';
-
-          choices.forEach(function (c) {
-            c.disabled = true;
-            var isCorrect = c.dataset.correct === 'true';
-            c.classList.remove('border-outline-variant');
-            c.classList.add.apply(c.classList, isCorrect ? CORRECT_CLASSES : []);
-            if (!isCorrect && c === choice) {
-              c.classList.add.apply(c.classList, WRONG_CLASSES);
-            } else if (!isCorrect) {
-              c.classList.add('opacity-60');
-            }
-          });
-
-          if (explanation) explanation.classList.remove('hidden');
-          if (nextBtn) nextBtn.classList.remove('hidden');
+          if (question.dataset.answered === 'true') return;
+          var selected = choice.getAttribute('aria-pressed') !== 'true';
+          if (!multiple) {
+            choices.forEach(function (c) {
+              c.setAttribute('aria-pressed', 'false');
+              c.classList.remove.apply(c.classList, SELECTED);
+            });
+          }
+          choice.setAttribute('aria-pressed', String(selected));
+          SELECTED.forEach(function (name) { choice.classList.toggle(name, selected); });
+          submit.disabled = !choices.some(function (c) { return c.getAttribute('aria-pressed') === 'true'; });
         });
       });
 
-      if (nextBtn) {
-        nextBtn.addEventListener('click', function () {
-          var currentIndex = questions.indexOf(questionEl);
-          if (currentIndex < total - 1) {
-            showQuestion(currentIndex + 1);
-          } else {
-            questions.forEach(function (q) { q.classList.add('hidden'); });
-            if (doneEl) doneEl.classList.remove('hidden');
-          }
+      submit.addEventListener('click', function () {
+        if (question.dataset.answered === 'true' || submit.disabled) return;
+        question.dataset.answered = 'true';
+        var correct = choices.every(function (c) {
+          return (c.getAttribute('aria-pressed') === 'true') === (c.dataset.correct === 'true');
         });
-      }
+        if (correct) score += 1;
+        choices.forEach(function (c) {
+          c.disabled = true;
+          c.classList.remove.apply(c.classList, SELECTED);
+          c.classList.remove('border-outline-variant');
+          var right = c.dataset.correct === 'true';
+          var selected = c.getAttribute('aria-pressed') === 'true';
+          if (right) c.classList.add.apply(c.classList, CORRECT);
+          else if (selected) c.classList.add.apply(c.classList, WRONG);
+          else c.classList.add('opacity-60');
+        });
+        feedback.textContent = correct ? 'Chính xác! +1 điểm.'
+          : 'Chưa chính xác. Các đáp án đúng được tô xanh. Cần chọn đủ đáp án đúng và không chọn đáp án sai.';
+        if (explanation) explanation.classList.remove('hidden');
+        submit.classList.add('hidden');
+        next.classList.remove('hidden');
+      });
+
+      next.addEventListener('click', function () {
+        if (question.dataset.answered !== 'true') return;
+        if (index < questions.length - 1) showQuestion(index + 1);
+        else {
+          questions.forEach(function (q) { q.classList.add('hidden'); });
+          scoreEl.textContent = 'Bạn trả lời đúng ' + score + '/' + questions.length
+            + ' câu — Điểm: ' + (score / questions.length * 10).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + '/10';
+          doneEl.classList.remove('hidden');
+          progressLabel.textContent = 'Hoàn thành';
+        }
+      });
     });
 
-    if (restartBtn) {
-      restartBtn.addEventListener('click', function () {
-        questions.forEach(resetQuestion);
-        showQuestion(0);
+    card.querySelector('.quiz-restart').addEventListener('click', function () {
+      score = 0;
+      scoreEl.textContent = '';
+      questions.forEach(function (question) {
+        question.dataset.answered = 'false';
+        question.querySelectorAll('.quiz-choice').forEach(function (c) {
+          c.disabled = false;
+          c.setAttribute('aria-pressed', 'false');
+          c.classList.remove.apply(c.classList, SELECTED.concat(CORRECT, WRONG, ['opacity-60']));
+          c.classList.add('border-outline-variant');
+        });
+        question.querySelector('.quiz-feedback').textContent = '';
+        question.querySelector('.quiz-submit').disabled = true;
+        question.querySelector('.quiz-submit').classList.remove('hidden');
+        question.querySelector('.quiz-next').classList.add('hidden');
+        var explanation = question.querySelector('.quiz-explanation');
+        if (explanation) explanation.classList.add('hidden');
       });
-    }
-
+      showQuestion(0);
+    });
     showQuestion(0);
   }
 
-  function init() {
-    var cards = document.querySelectorAll('.quiz-card');
-    cards.forEach(initQuizCard);
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
+  function init() { document.querySelectorAll('.quiz-card').forEach(initQuizCard); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
 })();

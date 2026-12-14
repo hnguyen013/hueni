@@ -139,7 +139,7 @@ từng ảnh (xem Mục 8).
 3. Save trang Quiz → quay lại, bấm **Change** vào từng câu hỏi vừa tạo →
    kéo xuống khối **"Quiz Choices"** → thêm từng đáp án:
    - **Choice text**: nội dung đáp án.
-   - **Is correct**: **tích vào ô này cho đúng 1 đáp án đúng** trong mỗi câu.
+   - **Is correct**: **tích vào tất cả đáp án đúng** trong mỗi câu (có thể có một hoặc nhiều đáp án đúng).
    - **Order**: thứ tự hiển thị đáp án.
 4. Nên có tối thiểu 2 đáp án/câu (mặc định form đã chừa sẵn 2 dòng trống).
 

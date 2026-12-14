@@ -8,11 +8,8 @@
       question.question_text, question.explanation, question.choices.all
         choice.choice_text, choice.is_correct
 
-  Cơ chế: mỗi quiz là 1 "flashcard" hiển thị từng câu hỏi một (ẩn/hiện bằng
-  JS), bấm 1 lựa chọn -> tô xanh (secondary-container) nếu đúng, đỏ
-  (error-container) nếu sai, đồng thời luôn tô xanh đáp án đúng để người
-  dùng biết, hiện explanation, hiện nút "Câu tiếp". Không gửi request server,
-  không lưu kết quả — thuần client-side (JS: static/js/quiz_demo.js).
+  Chọn đáp án rồi xác nhận để chấm; hỗ trợ nhiều đáp án đúng.
+  Điểm được tính theo số câu chọn đúng toàn bộ đáp án, thuần client-side.
 {% endcomment %}
 {% load static %}
 
@@ -52,15 +49,23 @@
                   {{ question.question_text }}
                 </h3>
 
+                <p class="quiz-instruction font-body-md text-body-md text-on-surface-variant mb-stack-sm"></p>
                 <div class="quiz-choices grid gap-3">
                   {% for choice in question.choices.all %}
                     <button type="button"
                             class="quiz-choice w-full text-left rounded-lg border border-outline-variant bg-surface-container-lowest px-5 py-3 font-body-md text-body-md text-on-surface transition-colors duration-200 hover:border-secondary"
+                            aria-pressed="false"
                             data-correct="{% if choice.is_correct %}true{% else %}false{% endif %}">
                       {{ choice.choice_text }}
                     </button>
                   {% endfor %}
                 </div>
+
+                <p class="quiz-feedback mt-stack-sm font-body-md text-body-md" role="status"></p>
+                <button type="button" disabled
+                        class="quiz-submit mt-stack-md bg-primary text-on-primary rounded-full px-6 py-3 disabled:opacity-50 disabled:cursor-not-allowed">
+                  Kiểm tra đáp án
+                </button>
 
                 {% if question.explanation %}
                   <div class="quiz-explanation hidden mt-stack-md rounded-lg bg-surface-container-low px-5 py-4 font-body-md text-body-md text-on-surface-variant">
@@ -70,7 +75,7 @@
 
                 <button type="button"
                         class="quiz-next hidden mt-stack-md inline-flex items-center gap-2 font-label-md text-label-md uppercase tracking-wider bg-primary text-on-primary rounded-full px-6 py-3 hover:opacity-80 transition-all duration-300">
-                  Câu tiếp &rarr;
+                  {% if forloop.last %}Xem điểm{% else %}Câu tiếp &rarr;{% endif %}
                 </button>
               </div>
             {% endfor %}
@@ -80,6 +85,7 @@
             <p class="font-headline-lg-mobile text-lg text-primary mb-stack-sm">
               Bạn đã hoàn thành bộ câu hỏi!
             </p>
+            <p class="quiz-score font-body-lg text-body-lg text-primary mb-stack-md" role="status"></p>
             <button type="button"
                     class="quiz-restart inline-flex items-center gap-2 font-label-md text-label-md uppercase tracking-wider border border-secondary text-secondary rounded-full px-6 py-3 hover:bg-secondary-container transition-all duration-300">
               Làm lại
