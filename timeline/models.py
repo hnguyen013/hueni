@@ -64,3 +64,11 @@ class Lesson(models.Model):
             except ValueError:
                 return ''
         return ''
+
+    @property
+    def interactive_worksheet_url(self):
+        from django.urls import reverse
+        from django.utils.text import slugify
+        if 'truyen-thong-gia-dinh' in slugify(self.title.replace('đ', 'd').replace('Đ', 'D')):
+            return reverse('timeline:family_worksheet')
+        return ''

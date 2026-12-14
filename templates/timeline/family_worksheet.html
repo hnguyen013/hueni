@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Phiếu tương tác · Truyền thống gia đình, dòng họ{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'src/worksheet.css' %}">{% endblock %}
+{% block content %}
+<div class="worksheet" id="family-worksheet">
+  <header>
+    <a href="{% url 'timeline:home' %}">← Về hành trình bài học</a>
+    <p class="eyebrow">Giáo dục công dân 6 · Bài 1</p>
+    <h1>Tự hào về truyền thống gia đình, dòng họ</h1>
+    <p>Khám phá truyền thống gia đình, dòng họ qua những dấu ấn tuổi thơ và học tập của Chủ tịch Hồ Chí Minh tại Huế.</p>
+    <p>Xem video và tư liệu ở trang bài học, sau đó hoàn thành 7 nhiệm vụ. Chọn hoặc điền rồi bấm <strong>Kiểm tra</strong> để nhận phản hồi.</p>
+    <p>Điểm kiến thức tính theo 13 câu có đáp án cố định. Tự luận có gợi ý đối chiếu, không chấm điểm tự động. Đáp án và gợi ý do website biên soạn từ phiếu học tập.</p>
+    <div class="identity"><label>Họ và tên<input id="student-name" name="student-name" autocomplete="off" maxlength="120"></label><label>Lớp<input name="student-class" maxlength="40" autocomplete="off"></label></div>
+  </header>
+  <div class="worksheet-toolbar">
+    <p id="worksheet-progress" role="status">Đã hoàn thành 0/7 nhiệm vụ</p>
+    <p id="save-status" role="status">Bài làm được lưu trên trình duyệt này. Dùng “Làm lại” để xóa sau khi học trên máy chung.</p>
+    <nav aria-label="Các nhiệm vụ">{% for task in tasks %}<a href="#task-{{ forloop.counter }}">{{ forloop.counter }}</a>{% endfor %}</nav>
+  </div>
+  <form id="worksheet-form">
+    {% for task in tasks %}
+    <section class="task" id="task-{{ forloop.counter }}" data-task>
+      <p class="eyebrow">Nhiệm vụ {{ forloop.counter }}</p><h2>{{ task.title }}</h2><p>{{ task.intro }}</p>
+      {% for field in task.fields %}
+      <fieldset data-field="{{ field.id }}" data-kind="{{ field.kind }}" {% if field.answers or field.correct %}data-graded{% endif %}>
+        <legend>{{ field.label }}</legend>
+        {% if field.kind == 'multi' or field.kind == 'commit' %}
+          {% for option in field.options %}<label class="choice"><input type="checkbox" name="{{ field.id }}" value="{{ forloop.counter0 }}"><span>{{ option }}</span></label>{% endfor %}
+        {% elif field.kind == 'select' %}
+          <label class="sr-only" for="{{ field.id }}">{{ field.label }}</label>
+          <select id="{{ field.id }}" name="{{ field.id }}"><option value="">— Chọn đáp án —</option>{% for option in field.options %}<option value="{{ forloop.counter0 }}">{{ option }}</option>{% endfor %}</select>
+        {% elif field.kind == 'essay' %}
+          <label class="sr-only" for="{{ field.id }}">{{ field.label }}</label><textarea id="{{ field.id }}" name="{{ field.id }}" rows="3" maxlength="5000" placeholder="Viết câu trả lời của em…"></textarea>
+          <details><summary>Gợi ý tự đối chiếu</summary><p>{{ field.hint }}</p></details>
+        {% else %}
+          <label class="sr-only" for="{{ field.id }}">{{ field.label }}</label><input id="{{ field.id }}" name="{{ field.id }}" type="text" maxlength="200" placeholder="Điền tên truyền thống…">
+        {% endif %}
+        {% if field.answers or field.correct %}<button type="button" data-check>Kiểm tra</button>{% endif %}
+        <p class="field-feedback" role="status" aria-live="polite"></p>
+      </fieldset>
+      {% endfor %}
+      {% if forloop.counter == 6 %}<div class="family-tree" aria-label="Cây truyền thống của em"><h3>🌳 Cây truyền thống của em</h3><p data-tree="tree_tradition"></p><p data-tree="tree_person"></p><p data-tree="tree_action"></p></div>{% endif %}
+      {% if forloop.counter == 7 %}<div id="commitment-card" hidden><h3>Cam kết của <span id="commitment-name"></span></h3><ul id="commitment-list"></ul><p>Hiểu truyền thống – Tự hào – Giữ gìn – Tiếp nối</p></div>{% endif %}
+    </section>
+    {% endfor %}
+    <div class="worksheet-actions"><button type="submit">Hoàn thành và xem điểm</button><button type="button" id="worksheet-print">In / Lưu PDF</button><button type="button" id="worksheet-reset">Làm lại / Xóa bài đã lưu</button></div>
+  </form>
+  <section id="worksheet-result" class="task" hidden tabindex="-1" aria-live="polite"><h2>Kết quả phiếu học tập</h2><p id="result-score"></p><p id="result-progress"></p><p>Điểm chỉ phản ánh phần kiến thức có đáp án. Hãy trao đổi các câu tự luận với thầy cô và gia đình.</p></section>
+  <noscript>Cần bật JavaScript để chấm đáp án và lưu bài làm. Em vẫn có thể đọc nội dung phiếu.</noscript>
+</div>
+{{ tasks|json_script:'worksheet-content' }}
+<script src="{% static 'js/family_worksheet.js' %}" defer></script>
+{% endblock %}

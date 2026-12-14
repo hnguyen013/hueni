@@ -1,5 +1,5 @@
 from django.db.models import Prefetch
-from django.views.generic import DetailView, ListView
+from django.views.generic import DetailView, ListView, TemplateView
 
 from .models import Era, Lesson
 
@@ -58,3 +58,13 @@ class LessonDetailView(DetailView):
                 "galleries__images",
             )
         )
+
+
+class FamilyWorksheetView(TemplateView):
+    template_name = 'timeline/family_worksheet.html'
+
+    def get_context_data(self, **kwargs):
+        from .worksheet_content import TASKS
+        context = super().get_context_data(**kwargs)
+        context['tasks'] = TASKS
+        return context
