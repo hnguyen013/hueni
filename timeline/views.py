@@ -66,5 +66,25 @@ class FamilyWorksheetView(TemplateView):
     def get_context_data(self, **kwargs):
         from .worksheet_content import TASKS
         context = super().get_context_data(**kwargs)
-        context['tasks'] = TASKS
+        context.update(tasks=TASKS, worksheet_title='Tự hào về truyền thống gia đình, dòng họ',
+                       worksheet_grade='Giáo dục công dân 6 · Bài 1',
+                       worksheet_intro='Khám phá truyền thống gia đình, dòng họ qua những dấu ấn tuổi thơ và học tập của Chủ tịch Hồ Chí Minh tại Huế.',
+                       worksheet_instructions='Hoàn thành 7 nhiệm vụ.', graded_count=13,
+                       storage_key='hueni-family-worksheet-v1', family=True,
+                       worksheet_card_title='Phiếu học tập tương tác · GDCD 6')
+        return context
+
+
+class HeritageWorksheetView(TemplateView):
+    template_name = 'timeline/family_worksheet.html'
+
+    def get_context_data(self, **kwargs):
+        from .heritage_worksheet_content import TASKS
+        context = super().get_context_data(**kwargs)
+        context.update(tasks=TASKS, worksheet_title='Bảo tồn di sản văn hóa',
+                       worksheet_grade='Giáo dục công dân 7 · Bài 5',
+                       worksheet_intro='Dấu chân tuổi thơ Chủ tịch Hồ Chí Minh tại xứ Huế.',
+                       worksheet_instructions='Hoàn thành 9 nhiệm vụ và phần tự đánh giá.',
+                       graded_count=sum(1 for t in TASKS for f in t['fields'] if 'correct' in f or 'answers' in f),
+                       storage_key='hueni-heritage-worksheet-v1', family=False)
         return context

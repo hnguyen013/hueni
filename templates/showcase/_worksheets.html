@@ -13,8 +13,8 @@
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
     {% if lesson.interactive_worksheet_url %}
       <div class="rounded-xl bg-primary text-on-primary p-6 flex flex-col gap-4">
-        <h3 class="text-xl font-heading">Phiếu học tập tương tác · GDCD 6</h3>
-        <p>7 nhiệm vụ khám phá truyền thống gia đình, dòng họ. Chọn, điền và kiểm tra đáp án ngay trên web.</p>
+        <h3 class="text-xl font-heading">Phiếu học tập tương tác · {{ lesson.interactive_worksheet_grade }}</h3>
+        <p>{{ lesson.interactive_worksheet_description }}</p>
         <a href="{{ lesson.interactive_worksheet_url }}" class="bg-surface text-primary rounded-full px-6 py-3 text-center font-semibold">Làm phiếu trực tuyến →</a>
       </div>
     {% endif %}

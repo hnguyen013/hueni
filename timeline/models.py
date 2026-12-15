@@ -69,6 +69,18 @@ class Lesson(models.Model):
     def interactive_worksheet_url(self):
         from django.urls import reverse
         from django.utils.text import slugify
+        if 'bao-ton-di-san-van-hoa' in slugify(self.title.replace('đ', 'd').replace('Đ', 'D')):
+            return reverse('timeline:heritage_worksheet')
         if 'truyen-thong-gia-dinh' in slugify(self.title.replace('đ', 'd').replace('Đ', 'D')):
             return reverse('timeline:family_worksheet')
         return ''
+
+    @property
+    def interactive_worksheet_grade(self):
+        return 'GDCD 7' if 'bao-ton-di-san' in self.interactive_worksheet_url else 'GDCD 6'
+
+    @property
+    def interactive_worksheet_description(self):
+        if self.interactive_worksheet_grade == 'GDCD 7':
+            return '9 nhiệm vụ khám phá di sản văn hóa và phần tự đánh giá. Chọn, ghép và kiểm tra đáp án ngay trên web.'
+        return '7 nhiệm vụ khám phá truyền thống gia đình, dòng họ. Chọn, điền và kiểm tra đáp án ngay trên web.'

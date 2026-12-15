@@ -15,7 +15,7 @@
   var form = document.getElementById('worksheet-form');
   var fields = tasks.flatMap(function (t) { return t.fields; });
   var graded = fields.filter(function (f) { return f.correct || f.answers; });
-  var storageKey = 'hueni-family-worksheet-v1';
+  var storageKey = root.dataset.storageKey || 'hueni-family-worksheet-v1';
   var result = document.getElementById('worksheet-result');
   var inputs = Array.from(root.querySelectorAll('input[name], textarea[name], select[name]'));
   function values(id) {
@@ -25,20 +25,22 @@
   function complete(field) { return field.kind === 'commit' ? values(field.id).length === 3 : values(field.id).length > 0; }
   function completedTasks() { return tasks.filter(function (t) { return t.fields.every(complete); }).length; }
   function update() {
-    document.getElementById('worksheet-progress').textContent = 'Đã hoàn thành ' + completedTasks() + '/7 nhiệm vụ';
+    document.getElementById('worksheet-progress').textContent = 'Đã hoàn thành ' + completedTasks() + '/' + tasks.length + ' phần';
     root.querySelectorAll('[data-tree]').forEach(function (p) {
       var labels = {tree_tradition:'Truyền thống: ',tree_person:'Người truyền cảm hứng: ',tree_action:'Hành động của em: '};
       p.textContent = labels[p.dataset.tree] + (values(p.dataset.tree)[0] || 'Chưa điền');
     });
     var chosen = values('commitment');
     var card = document.getElementById('commitment-card');
-    card.hidden = chosen.length !== 3;
-    document.getElementById('commitment-name').textContent = values('student-name')[0] || 'em';
-    var list = document.getElementById('commitment-list'); list.replaceChildren();
-    chosen.forEach(function (index) { var li = document.createElement('li'); li.textContent = fields.find(function (f) { return f.id === 'commitment'; }).options[Number(index)]; list.appendChild(li); });
-    var commitment = root.querySelector('[data-field="commitment"]');
-    commitment.querySelectorAll('input').forEach(function (input) { input.disabled = chosen.length === 3 && !input.checked; });
-    commitment.querySelector('.field-feedback').textContent = chosen.length === 3 ? 'Em đã chọn đủ 3 việc. Hãy biến cam kết thành hành động!' : 'Chọn thêm ' + Math.max(0, 3 - chosen.length) + ' việc để tạo thẻ cam kết.';
+    if (card) {
+      card.hidden = chosen.length !== 3;
+      document.getElementById('commitment-name').textContent = values('student-name')[0] || 'em';
+      var list = document.getElementById('commitment-list'); list.replaceChildren();
+      chosen.forEach(function (index) { var li = document.createElement('li'); li.textContent = fields.find(function (f) { return f.id === 'commitment'; }).options[Number(index)]; list.appendChild(li); });
+      var commitment = root.querySelector('[data-field="commitment"]');
+      commitment.querySelectorAll('input').forEach(function (input) { input.disabled = chosen.length === 3 && !input.checked; });
+      commitment.querySelector('.field-feedback').textContent = chosen.length === 3 ? 'Em đã chọn đủ 3 việc. Hãy biến cam kết thành hành động!' : 'Chọn thêm ' + Math.max(0, 3 - chosen.length) + ' việc để tạo thẻ cam kết.';
+    }
   }
   function check(field) {
     var group = root.querySelector('[data-field="' + field.id + '"]');
@@ -76,7 +78,7 @@
     var unanswered = graded.filter(function (f) { return !values(f.id).length; }).length;
     graded.forEach(check);
     document.getElementById('result-score').textContent = 'Đúng: ' + correct + ' · Sai: ' + (graded.length - correct - unanswered) + ' · Chưa trả lời: ' + unanswered + ' / Tổng: ' + graded.length + ' câu. Điểm: ' + (correct / graded.length * 10).toLocaleString('vi-VN', {maximumFractionDigits:1}) + '/10';
-    document.getElementById('result-progress').textContent = 'Hoàn thành ' + completedTasks() + '/7 nhiệm vụ. Các phần tự luận không tính vào điểm kiến thức. Em có thể sửa câu trả lời rồi kiểm tra lại.';
+    document.getElementById('result-progress').textContent = 'Hoàn thành ' + completedTasks() + '/' + tasks.length + ' phần. Các phần tự luận không tính vào điểm kiến thức. Em có thể sửa câu trả lời rồi kiểm tra lại.';
     result.hidden = false; result.focus(); save();
   });
   document.getElementById('worksheet-reset').addEventListener('click', function () {
