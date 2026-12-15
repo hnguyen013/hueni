@@ -8,7 +8,12 @@
     if (field.answers) return field.answers.some(function (answer) { return normalize(answer) === normalize(values[0] || ''); });
     return values.length === field.correct.length && field.correct.every(function (answer) { return values.includes(String(answer)); });
   }
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { normalize: normalize, isCorrect: isCorrect }; return; }
+  function wordCount(value) { return value.trim() ? value.trim().split(/\s+/u).length : 0; }
+  function validLength(field, value) {
+    var count = wordCount(value);
+    return (!field.min_words || count >= field.min_words) && (!field.max_words || count <= field.max_words);
+  }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { normalize: normalize, isCorrect: isCorrect, wordCount: wordCount, validLength: validLength }; return; }
   var root = document.getElementById('family-worksheet');
   if (!root) return;
   var tasks = JSON.parse(document.getElementById('worksheet-content').textContent);
@@ -22,13 +27,60 @@
     return inputs.filter(function (input) { return input.name === id && (input.type !== 'checkbox' || input.checked); })
       .map(function (input) { return input.value.trim(); }).filter(Boolean);
   }
-  function complete(field) { return field.kind === 'commit' ? values(field.id).length === 3 : values(field.id).length > 0; }
+  function complete(field) {
+    if (field.optional) return true;
+    if (field.show_when && !values(field.show_when.field).includes(field.show_when.value)) return true;
+    var answer = values(field.id);
+    if (field.kind === 'commit') return answer.length === 3;
+    if (field.required_count) return answer.length === field.required_count;
+    return answer.length > 0 && validLength(field, answer[0]);
+  }
+  var matching = fields.filter(function (field) { return field.kind === 'match'; });
+  var matchHomes = {};
+  matching.forEach(function (field) {
+    var group = root.querySelector('[data-field="' + field.id + '"]');
+    var anchor = document.createElement('span'); anchor.hidden = true; group.before(anchor); matchHomes[field.id] = anchor;
+    group.draggable = true;
+    group.addEventListener('dragstart', function (event) {
+      if (event.target.closest('select, button, input, textarea')) { event.preventDefault(); return; }
+      event.dataTransfer.setData('text/plain', field.id); event.dataTransfer.effectAllowed = 'move';
+    });
+  });
+  root.querySelectorAll('[data-match-zone]').forEach(function (zone) {
+    zone.addEventListener('dragover', function (event) { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; });
+    zone.addEventListener('drop', function (event) {
+      event.preventDefault(); var id = event.dataTransfer.getData('text/plain');
+      if (!matching.some(function (field) { return field.id === id; })) return;
+      var select = root.querySelector('[data-field="' + id + '"] select');
+      select.value = zone.dataset.matchZone;
+      select.dispatchEvent(new Event('input', {bubbles:true}));
+    });
+  });
   function completedTasks() { return tasks.filter(function (t) { return t.fields.every(complete); }).length; }
   function update() {
+    fields.forEach(function (field) {
+      if (field.show_when) root.querySelector('[data-field="' + field.id + '"]').hidden = !values(field.show_when.field).includes(field.show_when.value);
+      if (field.min_words) {
+        var count = wordCount(values(field.id)[0] || '');
+        var counter = root.querySelector('[data-word-count="' + field.id + '"]');
+        counter.textContent = count + ' từ · Yêu cầu ' + field.min_words + '–' + field.max_words + ' từ (đếm theo khoảng trắng)' + (validLength(field, values(field.id)[0] || '') ? ' · Đủ độ dài' : ' · Cần điều chỉnh độ dài');
+      }
+    });
+    matching.forEach(function (field) {
+      var group = root.querySelector('[data-field="' + field.id + '"]');
+      var answer = values(field.id)[0];
+      var zone = answer === undefined ? null : root.querySelector('[data-match-zone="' + answer + '"]');
+      if (zone) { if (group.parentElement !== zone) zone.appendChild(group); }
+      else matchHomes[field.id].after(group);
+    });
     document.getElementById('worksheet-progress').textContent = 'Đã hoàn thành ' + completedTasks() + '/' + tasks.length + ' phần';
     root.querySelectorAll('[data-tree]').forEach(function (p) {
       var labels = {tree_tradition:'Truyền thống: ',tree_person:'Người truyền cảm hứng: ',tree_action:'Hành động của em: '};
       p.textContent = labels[p.dataset.tree] + (values(p.dataset.tree)[0] || 'Chưa điền');
+    });
+    root.querySelectorAll('[data-ideal]').forEach(function (p) {
+      var labels = {goal:'Mục tiêu: ', goal_why:'Ý nghĩa: ', step_1:'1. ', step_2:'2. ', step_3:'3. ', difficulty:'Khó khăn: ', solution:'Cách vượt qua: '};
+      p.textContent = labels[p.dataset.ideal] + (values(p.dataset.ideal)[0] || 'Chưa điền');
     });
     var chosen = values('commitment');
     var card = document.getElementById('commitment-card');
@@ -36,7 +88,7 @@
       card.hidden = chosen.length !== 3;
       document.getElementById('commitment-name').textContent = values('student-name')[0] || 'em';
       var list = document.getElementById('commitment-list'); list.replaceChildren();
-      chosen.forEach(function (index) { var li = document.createElement('li'); li.textContent = fields.find(function (f) { return f.id === 'commitment'; }).options[Number(index)]; list.appendChild(li); });
+      chosen.forEach(function (index) { var li = document.createElement('li'); li.textContent = (index === '7' && values('other_action')[0]) || fields.find(function (f) { return f.id === 'commitment'; }).options[Number(index)]; list.appendChild(li); });
       var commitment = root.querySelector('[data-field="commitment"]');
       commitment.querySelectorAll('input').forEach(function (input) { input.disabled = chosen.length === 3 && !input.checked; });
       commitment.querySelector('.field-feedback').textContent = chosen.length === 3 ? 'Em đã chọn đủ 3 việc. Hãy biến cam kết thành hành động!' : 'Chọn thêm ' + Math.max(0, 3 - chosen.length) + ' việc để tạo thẻ cam kết.';

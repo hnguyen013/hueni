@@ -69,6 +69,11 @@ class Lesson(models.Model):
     def interactive_worksheet_url(self):
         from django.urls import reverse
         from django.utils.text import slugify
+        title_key = slugify(self.title.replace('đ', 'd').replace('Đ', 'D'))
+        if 'song-co-li-tuong' in title_key or 'song-co-ly-tuong' in title_key:
+            return reverse('timeline:ideal_worksheet')
+        if 'truyen-thong-dan-toc' in slugify(self.title.replace('đ', 'd').replace('Đ', 'D')):
+            return reverse('timeline:national_worksheet')
         if 'bao-ton-di-san-van-hoa' in slugify(self.title.replace('đ', 'd').replace('Đ', 'D')):
             return reverse('timeline:heritage_worksheet')
         if 'truyen-thong-gia-dinh' in slugify(self.title.replace('đ', 'd').replace('Đ', 'D')):
@@ -77,10 +82,18 @@ class Lesson(models.Model):
 
     @property
     def interactive_worksheet_grade(self):
+        if 'song-co-li-tuong' in self.interactive_worksheet_url:
+            return 'GDCD 9'
+        if 'truyen-thong-dan-toc' in self.interactive_worksheet_url:
+            return 'GDCD 8'
         return 'GDCD 7' if 'bao-ton-di-san' in self.interactive_worksheet_url else 'GDCD 6'
 
     @property
     def interactive_worksheet_description(self):
+        if self.interactive_worksheet_grade == 'GDCD 9':
+            return '7 nhiệm vụ tìm hiểu lí tưởng sống: chọn đáp án, đúng/sai, lập bản đồ mục tiêu và viết thông điệp tuổi trẻ.'
+        if self.interactive_worksheet_grade == 'GDCD 8':
+            return '7 nhiệm vụ tìm hiểu truyền thống dân tộc: kéo–thả, chọn đáp án, viết thông điệp và cam kết hành động.'
         if self.interactive_worksheet_grade == 'GDCD 7':
             return '9 nhiệm vụ khám phá di sản văn hóa và phần tự đánh giá. Chọn, ghép và kiểm tra đáp án ngay trên web.'
         return '7 nhiệm vụ khám phá truyền thống gia đình, dòng họ. Chọn, điền và kiểm tra đáp án ngay trên web.'

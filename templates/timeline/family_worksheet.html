@@ -22,16 +22,18 @@
     {% for task in tasks %}
     <section class="task" id="task-{{ forloop.counter }}" data-task>
       <p class="eyebrow">{% if task.label %}{{ task.label }}{% else %}Nhiệm vụ {{ forloop.counter }}{% endif %}</p><h2>{{ task.title }}</h2><p>{{ task.intro }}</p>
+      {% if task.matching %}<div class="matching-board" aria-label="Địa điểm ghép giá trị">{% for place in matching_places %}<div class="matching-zone" data-match-zone="{{ forloop.counter0 }}"><h3>{{ place }}</h3><p>Thả thẻ vào đây hoặc dùng ô chọn trên thẻ.</p></div>{% endfor %}</div>{% endif %}
       {% for field in task.fields %}
-      <fieldset data-field="{{ field.id }}" data-kind="{{ field.kind }}" {% if field.answers or field.correct %}data-graded{% endif %}>
+      <fieldset data-field="{{ field.id }}" data-kind="{{ field.kind }}" {% if field.show_when %}data-show-field="{{ field.show_when.field }}" data-show-value="{{ field.show_when.value }}"{% endif %} {% if field.answers or field.correct %}data-graded{% endif %}>
         <legend>{{ field.label }}</legend>
         {% if field.kind == 'multi' or field.kind == 'commit' %}
           {% for option in field.options %}<label class="choice"><input type="checkbox" name="{{ field.id }}" value="{{ forloop.counter0 }}"><span>{{ option }}</span></label>{% endfor %}
-        {% elif field.kind == 'select' %}
+        {% elif field.kind == 'select' or field.kind == 'match' %}
           <label class="sr-only" for="{{ field.id }}">{{ field.label }}</label>
           <select id="{{ field.id }}" name="{{ field.id }}"><option value="">— Chọn đáp án —</option>{% for option in field.options %}<option value="{{ forloop.counter0 }}">{{ option }}</option>{% endfor %}</select>
         {% elif field.kind == 'essay' %}
           <label class="sr-only" for="{{ field.id }}">{{ field.label }}</label><textarea id="{{ field.id }}" name="{{ field.id }}" rows="3" maxlength="5000" placeholder="Viết câu trả lời của em…"></textarea>
+          {% if field.min_words %}<p class="word-count" data-word-count="{{ field.id }}" role="status">0 từ · Yêu cầu {{ field.min_words }}–{{ field.max_words }} từ</p>{% endif %}
           <details><summary>Gợi ý tự đối chiếu</summary><p>{{ field.hint }}</p></details>
         {% else %}
           <label class="sr-only" for="{{ field.id }}">{{ field.label }}</label><input id="{{ field.id }}" name="{{ field.id }}" type="text" maxlength="200" placeholder="Điền câu trả lời…">
@@ -40,13 +42,14 @@
         <p class="field-feedback" role="status" aria-live="polite"></p>
       </fieldset>
       {% endfor %}
+      {% if task.ideal_map %}<div class="family-tree" aria-label="Bản đồ lí tưởng của tôi"><h3>Bản đồ lí tưởng của tôi</h3><p data-ideal="goal">Mục tiêu: Chưa điền</p><p data-ideal="goal_why"></p><h3>Ba việc em sẽ làm</h3><ol><li data-ideal="step_1"></li><li data-ideal="step_2"></li><li data-ideal="step_3"></li></ol><p data-ideal="difficulty"></p><p data-ideal="solution"></p></div>{% endif %}
       {% if family and forloop.counter == 6 %}<div class="family-tree" aria-label="Cây truyền thống của em"><h3>🌳 Cây truyền thống của em</h3><p data-tree="tree_tradition"></p><p data-tree="tree_person"></p><p data-tree="tree_action"></p></div>{% endif %}
-      {% if family and forloop.counter == 7 %}<div id="commitment-card" hidden><h3>Cam kết của <span id="commitment-name"></span></h3><ul id="commitment-list"></ul><p>Hiểu truyền thống – Tự hào – Giữ gìn – Tiếp nối</p></div>{% endif %}
+      {% if forloop.counter == 7 %}{% if family or national %}<div id="commitment-card" hidden><h3>Cam kết của <span id="commitment-name"></span></h3><ul id="commitment-list"></ul><p>Hiểu truyền thống – Tự hào – Giữ gìn – Tiếp nối</p></div>{% endif %}{% endif %}
     </section>
     {% endfor %}
     <div class="worksheet-actions"><button type="submit">Hoàn thành và xem điểm</button><button type="button" id="worksheet-print">In / Lưu PDF</button><button type="button" id="worksheet-reset">Làm lại / Xóa bài đã lưu</button></div>
   </form>
-  {% if not family %}<p class="eyebrow">Hiểu di sản – Trân trọng di sản – Chung tay bảo tồn di sản.</p>{% endif %}
+  {% if worksheet_footer %}<p class="eyebrow">{{ worksheet_footer }}</p>{% endif %}
   <section id="worksheet-result" class="task" hidden tabindex="-1" aria-live="polite"><h2>Kết quả phiếu học tập</h2><p id="result-score"></p><p id="result-progress"></p><p>Điểm chỉ phản ánh phần kiến thức có đáp án. Hãy trao đổi các câu tự luận với thầy cô và gia đình.</p></section>
   <noscript>Cần bật JavaScript để chấm đáp án và lưu bài làm. Em vẫn có thể đọc nội dung phiếu.</noscript>
 </div>
